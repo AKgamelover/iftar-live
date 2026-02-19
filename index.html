@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<title>Bangladesh Iftar Live</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+<style>
+body{
+margin:0;
+background:url('https://upload.wikimedia.org/wikipedia/commons/3/3e/Kaaba_Masjid_al_Haram_Makkah.jpg') no-repeat center center fixed;
+background-size:cover;
+color:white;
+font-family:Arial;
+}
+.overlay{
+background:rgba(0,0,0,0.75);
+height:100vh;
+padding:20px;
+}
+h1{
+text-align:center;
+font-size:45px;
+}
+.clock{
+text-align:center;
+font-family:'Orbitron',sans-serif;
+font-size:55px;
+color:#00ffaa;
+text-shadow:0 0 20px #00ffaa;
+margin-bottom:20px;
+}
+.grid{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:20px;
+}
+.card{
+background:rgba(255,255,255,0.08);
+padding:20px;
+border-radius:15px;
+text-align:center;
+}
+.division{
+font-size:22px;
+margin-bottom:10px;
+}
+.timer{
+font-family:'Orbitron',sans-serif;
+font-size:28px;
+color:#ffd700;
+text-shadow:0 0 15px #ffd700;
+}
+</style>
+</head>
+<body>
+
+<div class="overlay">
+<h1>বাংলাদেশ লাইভ ইফতার কাউন্টডাউন</h1>
+<div class="clock" id="liveClock"></div>
+<div class="grid" id="countdowns"></div>
+</div>
+
+<audio autoplay loop>
+<source src="https://download.quranicaudio.com/quran/mishary_rashid_alafasy/001.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="azan">
+<source src="https://cdn.islamic.network/audio/adhan/adhan.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+
+const divisions = {
+"Dhaka":"Dhaka",
+"Chattogram":"Chittagong",
+"Rajshahi":"Rajshahi",
+"Khulna":"Khulna",
+"Barishal":"Barisal",
+"Sylhet":"Sylhet",
+"Rangpur":"Rangpur",
+"Mymensingh":"Mymensingh"
+};
+
+let iftarTimes = {};
+let azanPlayed = false;
+
+async function fetchTimes(){
+const today = new Date();
+const month = today.getMonth()+1;
+const year = today.getFullYear();
+
+for(let div in divisions){
+const res = await fetch(`https://api.aladhan.com/v1/timingsByCity?city=${divisions[div]}&country=Bangladesh&method=1`);
+const data = await res.json();
+iftarTimes[div] = data.data.timings.Maghrib;
+}
+}
+
+function createCards(){
+const container=document.getElementById("countdowns");
+container.innerHTML="";
+for(let div in iftarTimes){
+container.innerHTML+=`
+<div class="card">
+<div class="division">${div}</div>
+<div class="timer" id="${div}">Loading...</div>
+</div>`;
+}
+}
+
+function updateClock(){
+const now=new Date();
+document.getElementById("liveClock").innerText=now.toLocaleTimeString();
+}
+
+function startCountdown(){
+setInterval(()=>{
+const now=new Date();
+for(let div in iftarTimes){
+let [hour,minute]=iftarTimes[div].split(":");
+let iftar=new Date();
+iftar.setHours(hour,minute,0);
+let diff=iftar-now;
+if(diff<0) diff+=86400000;
+
+let h=Math.floor(diff/1000/60/60);
+let m=Math.floor((diff/1000/60)%60);
+let s=Math.floor((diff/1000)%60);
+
+document.getElementById(div).innerText=
+`${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+
+if(div==="Dhaka" && h===0 && m===0 && s===0 && !azanPlayed){
+document.getElementById("azan").play();
+azanPlayed=true;
+}
+}
+updateClock();
+},1000);
+}
+
+async function init(){
+await fetchTimes();
+createCards();
+startCountdown();
+}
+
+init();
+
+</script>
+</body>
+</html>
